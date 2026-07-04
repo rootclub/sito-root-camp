@@ -225,11 +225,17 @@
 
       if (res.ok && data.ok) {
         msg.className = 'form-msg success';
+        const tgHandle = ((ed.contacts && ed.contacts.telegram) || '').replace('@', '').trim();
+        const tgUrl = tgHandle ? `https://t.me/${encodeURIComponent(tgHandle)}` : '';
+        const tgBlock = tgUrl
+          ? `<br><br>Unisciti al gruppo Telegram per restare aggiornato e conoscere gli altri partecipanti:
+             <a href="${tgUrl}" target="_blank" rel="noopener">t.me/${escapeHtml(tgHandle)}</a>.`
+          : '';
         msg.innerHTML = `
           Iscrizione ricevuta, <strong>${escapeHtml(name)}</strong>.
           Ti abbiamo scritto a <strong>${escapeHtml(email)}</strong> con il riepilogo
           (totale previsto: <strong>${data.total_eur} €</strong>) e il link per modificare le tue scelte.
-          Ci si vede nel prato.
+          Ci si vede nel prato.${tgBlock}
         `;
         form.reset();
         updateRiepilogo();

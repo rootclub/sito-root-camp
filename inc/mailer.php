@@ -106,6 +106,8 @@ function mailer_send_iscrizione_confirm(array $iscrizione, array $edition): bool
     $when    = (string)$edition['date_label'];
     $where   = trim(((string)$edition['loc_name']) . ' · ' . ((string)$edition['loc_city']));
     $contact = (string)($edition['contact_email'] ?? SMTP_FROM);
+    $tgHandle = ltrim(trim((string)($edition['contact_telegram'] ?? '')), '@');
+    $tgUrl    = $tgHandle !== '' ? 'https://t.me/' . rawurlencode($tgHandle) : '';
 
     $base = APP_URL !== '' ? APP_URL : '';
     $editUrl = $base !== '' && $token !== ''
@@ -124,6 +126,10 @@ function mailer_send_iscrizione_confirm(array $iscrizione, array $edition): bool
         ? "\nPer modificare le tue scelte (pasti, dormita, contatti) usa questo link:\n  $editUrl\n"
         : '';
 
+    $tgTxt = $tgUrl !== ''
+        ? "\nUnisciti al gruppo Telegram per restare aggiornato e conoscere gli altri partecipanti:\n  $tgUrl\n"
+        : '';
+
     $text = <<<TXT
 Ciao $name,
 
@@ -137,7 +143,7 @@ Riepilogo:
   - Pasti prenotati:
 $mealsTxt
 $tshirtTxt  - Totale previsto: $total €
-$editTxt
+$editTxt$tgTxt
 Quando arrivi al camp passa al check-in: ti consegniamo il braccialetto.
 
 Per qualunque cosa scrivi a $contact.
@@ -175,6 +181,16 @@ TXT;
           . '</p>'
         : '';
 
+    $eTgUrl = htmlspecialchars($tgUrl, ENT_QUOTES, 'UTF-8');
+    $eTgHandle = htmlspecialchars($tgHandle, ENT_QUOTES, 'UTF-8');
+    $tgHtmlBlock = $tgUrl !== ''
+        ? '<p style="font-size:15px;line-height:1.5;margin:22px 0 0;">'
+          . '<strong>Unisciti al gruppo Telegram</strong> per restare aggiornato e conoscere gli altri partecipanti:<br>'
+          . '<a href="' . $eTgUrl . '" style="display:inline-block;margin-top:10px;padding:10px 18px;background:#229ED9;color:#ffffff;'
+          . 'border-radius:10px;text-decoration:none;font-weight:700;">&#9992;&#65039; Entra nel gruppo Telegram</a>'
+          . '</p>'
+        : '';
+
     $html = <<<HTML
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><title>$eEd</title></head>
@@ -199,6 +215,8 @@ TXT;
   </table>
 
   $editHtmlBlock
+
+  $tgHtmlBlock
 
   <p style="font-size:14px;line-height:1.5;color:#3a5a46;margin:14px 0 0;">
     Per qualunque cosa scrivi a <a href="mailto:$eMail" style="color:#ff6b3d;">$eMail</a>.
