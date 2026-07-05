@@ -11,6 +11,49 @@
     get editions() { return window.TAB_EDITIONS || []; },
   };
 
+  // Luogo dell'evento come schema.org/Campground (tipo più specifico di Place,
+  // adatto a un camp) con coordinate e indirizzo completo. Via/CAP/geo sono
+  // costanti della sede — stessi valori mostrati in info.html — mentre
+  // nome/città/regione arrivano dall'edizione corrente. Riusato da entrambe
+  // le funzioni JSON-LD qui sotto.
+  function buildVenue(loc) {
+    loc = loc || {};
+    return {
+      '@type': 'Campground',
+      name: loc.name || 'Fratta Terme',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'via Superga 190',
+        addressLocality: loc.city || 'Fratta Terme',
+        addressRegion: loc.region || 'Emilia-Romagna',
+        postalCode: '47032',
+        addressCountry: 'IT',
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: 44.137441,
+        longitude: 12.101859,
+      },
+    };
+  }
+
+  // L'evento è insieme un hackathon e un festival: entrambi sottotipi validi
+  // di schema.org/Event. Teniamo "Event" esplicito come primo tipo dell'array:
+  // i tool di Google riconoscono il rich result "Event" sul tipo base, mentre
+  // un array dei soli sottotipi rischia di non essere classificato.
+  var EVENT_TYPE = ['Event', 'Hackathon', 'Festival'];
+
+  // Tipo schema.org per ogni voce del palinsesto in base al suo kind.
+  var KIND_TO_EVENT_TYPE = {
+    talk: 'EducationEvent',
+    workshop: 'EducationEvent',
+    kids: 'EducationEvent',
+    music: 'SocialEvent',
+    opening: 'Event',
+    closing: 'Event',
+    other: 'Event',
+  };
+
   // Inietta i dati strutturati schema.org/Event nella <head>, costruiti
   // dall'edizione corrente: stessa fonte di verità del backoffice, così le
   // date/luogo restano allineate senza duplicarle in HTML. Googlebot esegue il
@@ -22,7 +65,7 @@
     const loc = ed.location || {};
     const data = {
       '@context': 'https://schema.org',
-      '@type': 'Event',
+      '@type': EVENT_TYPE,
       name: ed.name || ('/RooT-Camp ' + (ed.year || '')),
       startDate: ed.dates.start,
       endDate: ed.dates.end || ed.dates.start,
@@ -30,15 +73,7 @@
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       image: base + 'assets/preview.jpg',
       url: base,
-      location: {
-        '@type': 'Place',
-        name: loc.name || 'Fratta Terme',
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: [loc.city, loc.region].filter(Boolean).join(', '),
-          addressCountry: 'IT',
-        },
-      },
+      location: buildVenue(loc),
       organizer: { '@type': 'Organization', name: 'RootClub', url: 'https://rootclub.it' },
     };
     if (ed.subtitle) data.description = ed.subtitle;
@@ -69,15 +104,7 @@
     const base = 'https://rootcamp.rootclub.it/';
     const TZ = '+02:00'; // Italia, luglio (ora legale CEST)
     const loc = ed.location || {};
-    const venue = {
-      '@type': 'Place',
-      name: loc.name || 'Fratta Terme',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: [loc.city, loc.region].filter(Boolean).join(', '),
-        addressCountry: 'IT',
-      },
-    };
+    const venue = buildVenue(loc);
 
     // "YYYY-MM-DD" + n giorni, senza usare Date (deterministico).
     function addDays(date, n) {
@@ -107,7 +134,7 @@
       (day.items || []).forEach(function (it) {
         if (!it.title || it.kind === 'food' || !it.time || !day.date) return;
         const ev = {
-          '@type': 'Event',
+          '@type': KIND_TO_EVENT_TYPE[it.kind] || 'Event',
           name: it.title,
           startDate: isoAt(day.date, it.time, 0),
           eventStatus: 'https://schema.org/EventScheduled',
@@ -126,7 +153,7 @@
 
     const data = {
       '@context': 'https://schema.org',
-      '@type': 'Event',
+      '@type': EVENT_TYPE,
       name: ed.name || ('/RooT-Camp ' + (ed.year || '')),
       startDate: (ed.dates && ed.dates.start) || undefined,
       endDate: (ed.dates && ed.dates.end) || undefined,

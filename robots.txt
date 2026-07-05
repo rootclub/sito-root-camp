@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Allow: /api/edition.js.php
 Disallow: /inc/
 Disallow: /bin/
 Disallow: /modifica.php
