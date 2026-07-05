@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'ticket_note'       => post_str('ticket_note'),
         'ticket_cards_note' => post_str('ticket_cards_note'),
         'card_price_eur'    => post_int('card_price_eur'),
+        'offerta_media_eur' => post_int('offerta_media_eur'),
         'contact_email'     => post_str('contact_email'),
         'contact_matrix'    => post_str('contact_matrix'),
         'contact_telegram'  => post_str('contact_telegram'),
@@ -51,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'marquee_words'     => post_str('marquee_words'),
         'is_published'      => post_bool('is_published'),
         'registrations_open'=> post_bool('registrations_open'),
+        'max_participants'  => post_int('max_participants'),
     ];
 
     // Normalizza il marquee: trim per riga, scarta righe vuote, ricompone con \n.
@@ -73,6 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($f['loc_name'] === '' || mb_strlen($f['loc_name']) > 120)    $errors[] = 'Nome location obbligatorio (max 120).';
     if ($f['ticket_price_eur'] < 0 || $f['ticket_price_eur'] > 9999) $errors[] = 'Prezzo biglietto fuori range.';
     if ($f['card_price_eur']   < 0 || $f['card_price_eur']   > 9999) $errors[] = 'Prezzo tessera fuori range.';
+    if ($f['offerta_media_eur'] < 0 || $f['offerta_media_eur'] > 9999) $errors[] = 'Offerta media fuori range.';
+    if ($f['max_participants'] < 0 || $f['max_participants'] > 65535) $errors[] = 'Tetto partecipanti fuori range.';
     if ($f['contact_email'] !== '' && !filter_var($f['contact_email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'Email contatto non valida.';
 
     if ($errors) {
@@ -86,11 +90,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               date_label = ?, date_label_short = ?,
               loc_name = ?, loc_city = ?, loc_region = ?, loc_venue_note = ?,
               ticket_price_eur = ?, ticket_label = ?, ticket_note = ?, ticket_cards_note = ?, card_price_eur = ?,
+              offerta_media_eur = ?,
               contact_email = ?, contact_matrix = ?, contact_telegram = ?, contact_mastodon = ?,
               food_intro = ?, sleep_intro = ?,
               hero_video_url = ?, hero_poster_url = ?,
               marquee_words = ?,
-              is_published = ?, registrations_open = ?
+              is_published = ?, registrations_open = ?, max_participants = ?
             WHERE id = ?';
     db()->prepare($sql)->execute([
         $f['name'], $f['subtitle'] ?: null,
@@ -99,11 +104,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $f['date_label'], $f['date_label_short'] ?: null,
         $f['loc_name'], $f['loc_city'] ?: null, $f['loc_region'] ?: null, $f['loc_venue_note'] ?: null,
         $f['ticket_price_eur'], $f['ticket_label'] ?: null, $f['ticket_note'] ?: null, $f['ticket_cards_note'] ?: null, $f['card_price_eur'],
+        $f['offerta_media_eur'],
         $f['contact_email'] ?: null, $f['contact_matrix'] ?: null, $f['contact_telegram'] ?: null, $f['contact_mastodon'] ?: null,
         $f['food_intro'] ?: null, $f['sleep_intro'] ?: null,
         $f['hero_video_url'] ?: null, $f['hero_poster_url'] ?: null,
         $f['marquee_words'] ?: null,
-        $f['is_published'], $f['registrations_open'],
+        $f['is_published'], $f['registrations_open'], $f['max_participants'],
         $edId
     ]);
     audit_log('update', ['entity'=>'editions','entity_id'=>$edId,'edition_id'=>$edId]);
@@ -196,6 +202,10 @@ admin_layout_open('Info edizione', 'meta');
     <span class="field-label">Prezzo tessera € <span class="muted">una unità</span></span>
     <input type="number" name="card_price_eur" value="<?= e((string)$ed['card_price_eur']) ?>" min="0" max="9999" required>
   </label>
+  <label class="field">
+    <span class="field-label">Offerta media € <span class="muted">stima incasso in dashboard</span></span>
+    <input type="number" name="offerta_media_eur" value="<?= e((string)$ed['offerta_media_eur']) ?>" min="0" max="9999" required>
+  </label>
   <label class="field field-full">
     <span class="field-label">Nota biglietto</span>
     <textarea name="ticket_note" rows="2"><?= e((string)$ed['ticket_note']) ?></textarea>
@@ -255,6 +265,10 @@ admin_layout_open('Info edizione', 'meta');
   <label class="field-check">
     <input type="checkbox" name="registrations_open" value="1" <?= $ed['registrations_open'] ? 'checked' : '' ?>>
     <span>Iscrizioni aperte <span class="muted">(form pubblico accetta nuove iscrizioni)</span></span>
+  </label>
+  <label class="field">
+    <span class="field-label">Tetto partecipanti <span class="muted">staff e relatori compresi · 0 = nessun limite (badge home nascosto)</span></span>
+    <input type="number" name="max_participants" value="<?= e((string)($ed['max_participants'] ?? 0)) ?>" min="0" max="65535" required>
   </label>
   <p class="muted" style="grid-column: 1 / -1;">
     Per impostare questa edizione come <strong>live sul sito</strong> (is_current) usa la pagina

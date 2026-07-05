@@ -39,6 +39,45 @@
       <polygon points="900,720 980,580 1060,720" fill="#5fb0dc" stroke="#0f2a1a" stroke-width="6"/>
     </svg>
   </template>
+
+  <style>
+    /* Badge posti disponibili nella CTA finale — popolato da scripts/home.js */
+    .posti-badge {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.18);
+      border: 2px solid rgba(255,255,255,.6);
+      font-family: var(--font-ui);
+      font-size: clamp(16px, 1.6vw, 20px);
+      font-weight: 700;
+      line-height: 1;
+      animation: posti-halo 2.2s ease-out infinite;
+    }
+    .posti-badge .posti-num { font-size: 1.3em; }
+    .posti-badge .posti-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #34d95f; flex: none;
+      animation: posti-dot 1.4s ease-in-out infinite;
+    }
+    /* Esaurito: niente pulsazione, pallino spento */
+    .posti-badge.is-full { animation: none; }
+    .posti-badge.is-full .posti-dot { background: #ffd0c4; animation: none; }
+    @keyframes posti-halo {
+      0%   { box-shadow: 0 0 0 0 rgba(255,255,255,.45); }
+      70%  { box-shadow: 0 0 0 14px rgba(255,255,255,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+    }
+    @keyframes posti-dot {
+      0%, 100% { transform: scale(1);    opacity: 1;  }
+      50%      { transform: scale(1.35); opacity: .65; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .posti-badge, .posti-badge .posti-dot { animation: none; }
+    }
+  </style>
 </head>
 <body>
   <div data-slot="topbar"></div>
@@ -288,9 +327,13 @@
       <h2 style="font-size:clamp(48px, 8vw, 120px);line-height:.95;letter-spacing:-0.03em;margin-bottom:28px;">
         Ti aspettiamo<br><em class="hand" style="font-style:normal;color:var(--sun);">nel prato</em>.
       </h2>
-      <p style="font-size:clamp(18px, 1.8vw, 22px);max-width:50ch;margin:0 auto 36px;opacity:.95;">
+      <p style="font-size:clamp(18px, 1.8vw, 22px);max-width:50ch;margin:0 auto 28px;opacity:.95;">
         Ingresso libero, aperto a tutt*: si entra con un'offerta libera. La scheda gettoni per cibo e bevande si compra sul posto.
       </p>
+      <!-- Badge posti disponibili: popolato da scripts/home.js (nascosto se nessun tetto impostato) -->
+      <div style="margin:0 0 32px;">
+        <span id="posti-badge" class="posti-badge"></span>
+      </div>
       <a href="iscrizione.html" class="btn ghost" style="font-size:20px;padding:18px 32px;">Mi iscrivo <span class="arr">→</span></a>
     </div>
   </section>

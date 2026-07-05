@@ -136,3 +136,15 @@ INSERT INTO meal_slots (edition_id, code, label, day_date, sort) VALUES
   (@ed, 'sat_grill',     'Grigliata di mezzanotte · Sabato 11 luglio',  '2026-07-11', 70),
   (@ed, 'sun_breakfast', 'Colazione · Domenica 12 luglio',              '2026-07-12', 80),
   (@ed, 'sun_lunch',     'Pranzo · Domenica 12 luglio',                 '2026-07-12', 90);
+
+-- ============================================================
+-- Categorie partecipante (dotazioni al check-in)
+-- ============================================================
+INSERT INTO attendee_categories
+  (edition_id, slug, label, color, pay_mode, perk_tshirt, perk_wristband, perk_sticker, meal_tokens, note, is_default, sort) VALUES
+  (@ed, 'comune',   'Comune',   '#6b7280', 'offerta', 'offerta', 1, 1, 0, NULL, 1, 10),
+  (@ed, 'staff',    'Staff',    '#2b6cb0', 'gratis',  'omaggio', 1, 1, 1, 'Maglietta solo se supera le ore di servizio concordate', 0, 20),
+  (@ed, 'relatore', 'Relatore', '#7c3aed', 'gratis',  'omaggio', 1, 1, 1, NULL, 0, 30),
+  (@ed, 'sponsor',  'Sponsor',  '#b45309', 'gratis',  'omaggio', 1, 1, 0, 'Dotazioni da concordare', 0, 40),
+  (@ed, 'ospite',   'Ospite',   '#059669', 'gratis',  'no',      1, 1, 0, 'Ingresso senza donazione', 0, 50);
+-- (ospite: braccialetto + adesivo, nessuna maglietta, ingresso gratuito)

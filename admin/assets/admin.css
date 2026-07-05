@@ -280,6 +280,7 @@ a:hover { color: var(--hot); }
   color: var(--ink);
 }
 .user-pill .role-admin { background: var(--hot); color: var(--cream); }
+.role-checkin { background: #2b6cb0; color: var(--cream); }
 .logout-link {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 12px;
@@ -435,6 +436,13 @@ a.stat-card:hover {
   text-transform: uppercase;
   letter-spacing: .1em;
   color: var(--ink-soft);
+}
+.stat-sub {
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ink-soft);
+  opacity: .75;
 }
 
 /* ====================================================================

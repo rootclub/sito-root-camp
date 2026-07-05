@@ -26,6 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim((string)($_POST['username'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
     if (auth_attempt($username, $password)) {
+        // Il ruolo checkin ha come "casa" la pagina iscrizioni.
+        $u = auth_user();
+        if (($u['role'] ?? '') === 'checkin' && $next === '/admin/index.php') {
+            $next = '/admin/iscrizioni.php';
+        }
         redirect($next);
     } else {
         $error = 'Credenziali non valide.';

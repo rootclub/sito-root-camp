@@ -19,6 +19,7 @@ const ADMIN_NAV = [
     'tshirt'      => ['Maglietta',    '/admin/tshirt.php',     null],
     'meta'        => ['Info edizione','/admin/meta.php',       null],
     'iscrizioni'  => ['Iscrizioni',   '/admin/iscrizioni.php', null],
+    'staff'       => ['Staff',        '/admin/staff.php',      null],
     'editions'    => ['Edizioni',     '/admin/editions.php',   'admin'],
     'users'       => ['Utenti',       '/admin/users.php',      'admin'],
 ];
@@ -50,13 +51,15 @@ function admin_layout_open(string $title, string $active = 'dashboard'): void
 
     <nav class="admin-nav" aria-label="Navigazione backoffice">
       <?php foreach (ADMIN_NAV as $key => [$label, $url, $needsRole]): ?>
-        <?php if ($needsRole !== null && $user['role'] !== $needsRole) continue; ?>
+        <?php // Il ruolo checkin vede solo Iscrizioni.
+              if ($user['role'] === 'checkin') { if ($key !== 'iscrizioni') continue; }
+              elseif ($needsRole !== null && $user['role'] !== $needsRole) continue; ?>
         <a href="<?= e($url) ?>" class="<?= $active === $key ? 'is-active' : '' ?>"><?= e($label) ?></a>
       <?php endforeach; ?>
     </nav>
 
     <div class="admin-tools">
-      <?php if (count($editions) > 0): ?>
+      <?php if (count($editions) > 0 && $user['role'] !== 'checkin'): ?>
         <form method="post" action="/admin/_switch_edition.php" class="ed-switch" data-autosubmit>
           <?= csrf_field() ?>
           <input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/admin/index.php') ?>">

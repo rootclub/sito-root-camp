@@ -112,6 +112,14 @@ function clone_edition(int $sourceId, array $newData): int
             $insMl->execute([$newId, $meal['code'], $meal['label'], (int)$meal['is_available'], (int)$meal['sort']]);
         }
 
+        // attendee_categories: copiamo le categorie (dotazioni check-in)
+        $ac = $pdo->prepare('SELECT slug, label, color, pay_mode, perk_tshirt, perk_wristband, perk_sticker, meal_tokens, note, is_default, sort FROM attendee_categories WHERE edition_id = ? ORDER BY sort, id');
+        $ac->execute([$sourceId]);
+        $insAc = $pdo->prepare('INSERT INTO attendee_categories (edition_id, slug, label, color, pay_mode, perk_tshirt, perk_wristband, perk_sticker, meal_tokens, note, is_default, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($ac->fetchAll() as $c) {
+            $insAc->execute([$newId, $c['slug'], $c['label'], $c['color'], $c['pay_mode'], $c['perk_tshirt'], (int)$c['perk_wristband'], (int)$c['perk_sticker'], (int)$c['meal_tokens'], $c['note'], (int)$c['is_default'], (int)$c['sort']]);
+        }
+
         // NB: schedule_items, iscrizioni e iscrizione_meals NON copiati per scelta.
         return $newId;
     });
@@ -354,7 +362,7 @@ admin_layout_open('Edizioni', 'editions');
   <article class="card">
     <header class="card-head">
       <h2>Clona da edizione esistente</h2>
-      <span class="muted small">copia tracks, organizers, sponsor, rules, food, pasti, sleep · NON copia iscrizioni e palinsesto</span>
+      <span class="muted small">copia tracks, organizers, sponsor, rules, food, pasti, sleep, categorie · NON copia iscrizioni e palinsesto</span>
     </header>
     <?php if (empty($rows)): ?>
       <p class="muted">Nessuna edizione da cui clonare.</p>

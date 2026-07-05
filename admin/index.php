@@ -6,6 +6,7 @@ require_once __DIR__ . '/../inc/db.php';
 require_once __DIR__ . '/../inc/auth.php';
 require_once __DIR__ . '/../inc/csrf.php';
 require_once __DIR__ . '/../inc/edition.php';
+require_once __DIR__ . '/../inc/attendee.php';
 require_once __DIR__ . '/../inc/admin_layout.php';
 require_once __DIR__ . '/../inc/response.php';
 
@@ -19,7 +20,7 @@ $ed   = edition_active();
 $stats = [
     'iscritti'      => 0,
     'check_in'      => 0,
-    'incasso_eur'   => 0,
+    'n_pay'         => 0,   // iscritti "comuni" (offerta libera) → base per la stima incasso
     'palinsesto'    => 0,
     'organizers'    => 0,
     'rules'         => 0,
@@ -30,18 +31,29 @@ $daysToStart  = null;
 if ($ed) {
     $edId = (int)$ed['id'];
 
+    // n_pay = iscritti "comuni" (categoria a offerta libera). La categoria
+    // effettiva di chi ha category_id NULL è quella di default dell'edizione;
+    // se non ci sono categorie configurate ricadiamo su 'offerta'.
     $stmt = db()->prepare(
-        'SELECT
+        "SELECT
             COUNT(*) AS n,
-            COALESCE(SUM(checked_in), 0) AS n_check,
-            COALESCE(SUM(total_eur), 0) AS tot
-         FROM iscrizioni WHERE edition_id = ?'
+            COALESCE(SUM(i.checked_in), 0) AS n_check,
+            COALESCE(SUM(
+                CASE WHEN COALESCE(
+                    c.pay_mode,
+                    (SELECT pay_mode FROM attendee_categories WHERE edition_id = i.edition_id AND is_default = 1 LIMIT 1),
+                    'offerta'
+                ) = 'offerta' THEN 1 ELSE 0 END
+            ), 0) AS n_pay
+         FROM iscrizioni i
+         LEFT JOIN attendee_categories c ON c.id = i.category_id
+         WHERE i.edition_id = ?"
     );
     $stmt->execute([$edId]);
     $r = $stmt->fetch();
-    $stats['iscritti']    = (int)$r['n'];
-    $stats['check_in']    = (int)$r['n_check'];
-    $stats['incasso_eur'] = (int)$r['tot'];
+    $stats['iscritti'] = (int)$r['n'];
+    $stats['check_in'] = (int)$r['n_check'];
+    $stats['n_pay']    = (int)$r['n_pay'];
 
     $q = function (string $sql, array $args): int {
         $s = db()->prepare($sql);
@@ -109,9 +121,11 @@ admin_layout_open('Dashboard', 'dashboard');
       <div class="stat-num"><?= e((string)$stats['check_in']) ?></div>
       <div class="stat-lab">check-in fatti</div>
     </a>
+    <?php $offertaMedia = (int)($ed['offerta_media_eur'] ?? OFFERTA_MEDIA_EUR); ?>
     <div class="stat-card">
-      <div class="stat-num"><?= e((string)$stats['incasso_eur']) ?> €</div>
-      <div class="stat-lab">incasso previsto</div>
+      <div class="stat-num"><?= e((string)($stats['n_pay'] * $offertaMedia)) ?> €</div>
+      <div class="stat-lab">stima incasso</div>
+      <div class="stat-sub"><?= e((string)$stats['n_pay']) ?> comuni × <?= $offertaMedia ?> € offerta media</div>
     </div>
     <a href="/admin/schedule.php" class="stat-card">
       <div class="stat-num"><?= e((string)$stats['palinsesto']) ?></div>

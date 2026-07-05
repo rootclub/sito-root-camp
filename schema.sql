@@ -11,6 +11,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS admin_audit;
 DROP TABLE IF EXISTS iscrizione_meals;
 DROP TABLE IF EXISTS iscrizioni;
+DROP TABLE IF EXISTS attendee_categories;
 DROP TABLE IF EXISTS meal_slots;
 DROP TABLE IF EXISTS sleep_options;
 DROP TABLE IF EXISTS food_items;
@@ -41,6 +42,10 @@ CREATE TABLE editions (
   is_published     TINYINT(1)        NOT NULL DEFAULT 0,
   registrations_open TINYINT(1)      NOT NULL DEFAULT 0,
 
+  -- Tetto massimo partecipanti (staff e relatori compresi). 0 = nessun limite:
+  -- il badge "posti disponibili" in home non viene mostrato.
+  max_participants SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+
   date_start       DATE              NOT NULL,
   date_end         DATE              NOT NULL,
   date_setup       DATE              DEFAULT NULL,
@@ -58,6 +63,10 @@ CREATE TABLE editions (
   ticket_note      TEXT              DEFAULT NULL,
   ticket_cards_note TEXT             DEFAULT NULL,
   card_price_eur   SMALLINT UNSIGNED NOT NULL DEFAULT 10,
+
+  -- Offerta media stimata a testa per gli iscritti "comuni" (a offerta
+  -- libera): usata SOLO per la stima incasso in dashboard, non è un prezzo.
+  offerta_media_eur SMALLINT UNSIGNED NOT NULL DEFAULT 5,
 
   contact_email    VARCHAR(180)      DEFAULT NULL,
   contact_matrix   VARCHAR(180)      DEFAULT NULL,
@@ -247,12 +256,48 @@ CREATE TABLE meal_slots (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- attendee_categories: categorie di partecipante per edizione
+-- (comune, staff, relatore, sponsor, ospite...). Definiscono le
+-- dotazioni che l'operatore consegna al check-in. Editabili da admin
+-- (pagina /admin/staff.php) sul modello di sleep_options/meal_slots.
+--   pay_mode       come salda il check-in: 'offerta' (libera) o 'gratis'
+--   perk_tshirt    'no' | 'omaggio' (gratis) | 'offerta' (paga a offerta)
+--   perk_wristband braccialetto lasciapassare
+--   perk_sticker   adesivo
+--   meal_tokens    n. gettoni pasto consegnati
+--   note           promemoria per l'operatore (es. "maglietta se >X ore")
+--   is_default     categoria applicata agli iscritti senza categoria (comune)
+-- ============================================================
+CREATE TABLE attendee_categories (
+  id             INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  edition_id     INT UNSIGNED      NOT NULL,
+  slug           VARCHAR(40)       NOT NULL,
+  label          VARCHAR(60)       NOT NULL,
+  color          VARCHAR(7)        NOT NULL DEFAULT '#6b7280',
+  pay_mode       ENUM('offerta','gratis')       NOT NULL DEFAULT 'offerta',
+  perk_tshirt    ENUM('no','omaggio','offerta') NOT NULL DEFAULT 'offerta',
+  perk_wristband TINYINT(1)        NOT NULL DEFAULT 1,
+  perk_sticker   TINYINT(1)        NOT NULL DEFAULT 1,
+  meal_tokens    TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+  note           VARCHAR(160)      DEFAULT NULL,
+  is_default     TINYINT(1)        NOT NULL DEFAULT 0,
+  sort           SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_edition_slug (edition_id, slug),
+  KEY idx_edition (edition_id, sort),
+  CONSTRAINT fk_attcat_edition FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- iscrizioni: registrazioni dal form pubblico.
 -- edit_token: opaco (32 hex), permette modifica via /modifica.php?t=...
 -- ============================================================
 CREATE TABLE iscrizioni (
   id            INT UNSIGNED      NOT NULL AUTO_INCREMENT,
   edition_id    INT UNSIGNED      NOT NULL,
+  -- Categoria partecipante (NULL = categoria di default "comune").
+  -- ON DELETE SET NULL: eliminando una categoria gli iscritti tornano "comune".
+  category_id   INT UNSIGNED      DEFAULT NULL,
   name          VARCHAR(160)      NOT NULL,
   email         VARCHAR(180)      NOT NULL,
   phone         VARCHAR(40)       DEFAULT NULL,
@@ -280,7 +325,9 @@ CREATE TABLE iscrizioni (
   KEY idx_edition_created (edition_id, created_at),
   KEY idx_email (email),
   KEY idx_checked (edition_id, checked_in),
-  CONSTRAINT fk_iscr_edition FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE CASCADE
+  KEY idx_category (category_id),
+  CONSTRAINT fk_iscr_edition FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_iscr_category FOREIGN KEY (category_id) REFERENCES attendee_categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -305,7 +352,7 @@ CREATE TABLE admin_users (
   username      VARCHAR(60)   NOT NULL,
   email         VARCHAR(180)  DEFAULT NULL,
   password_hash VARCHAR(255)  NOT NULL,
-  role          ENUM('admin','editor') NOT NULL DEFAULT 'editor',
+  role          ENUM('admin','editor','checkin') NOT NULL DEFAULT 'editor',
   is_active     TINYINT(1)    NOT NULL DEFAULT 1,
   last_login_at TIMESTAMP     NULL DEFAULT NULL,
   created_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,

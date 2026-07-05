@@ -7,16 +7,25 @@ require_once __DIR__ . '/../inc/auth.php';
 require_once __DIR__ . '/../inc/csrf.php';
 require_once __DIR__ . '/../inc/edition.php';
 require_once __DIR__ . '/../inc/tshirt.php';
+require_once __DIR__ . '/../inc/attendee.php';
 require_once __DIR__ . '/../inc/admin_helpers.php';
 require_once __DIR__ . '/../inc/admin_layout.php';
 require_once __DIR__ . '/../inc/response.php';
 
 auth_boot();
-auth_require();
+auth_require(['admin', 'editor', 'checkin']);
+
+// Il ruolo checkin può SOLO validare il check-in: niente modifica anagrafica,
+// categoria, token, eliminazione o export.
+$me        = auth_user();
+$canManage = $me['role'] !== 'checkin';
 
 $ed = edition_active();
 if (!$ed) { flash_set('error','Nessuna edizione disponibile.'); redirect('/admin/index.php'); }
 $edId = (int)$ed['id'];
+// Offerta media per la stima incasso: per-edizione (editabile da meta.php),
+// con fallback alla costante di inc/attendee.php.
+$offertaMedia = (int)($ed['offerta_media_eur'] ?? OFFERTA_MEDIA_EUR);
 
 // =====================================================================
 // POST handler
@@ -24,6 +33,9 @@ $edId = (int)$ed['id'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = post_str('action');
+
+    // checkin: unica azione consentita è la validazione del check-in.
+    if (!$canManage && $action !== 'toggle_checkin') abort(403);
 
     switch ($action) {
 
@@ -83,6 +95,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect("/admin/iscrizioni.php?id=$id");
         }
 
+        case 'set_category': {
+            $id     = post_int('id');
+            $catId  = post_int('category_id'); // 0 = nessuna (comune)
+            $stmt = db()->prepare('SELECT id FROM iscrizioni WHERE id = ? AND edition_id = ? LIMIT 1');
+            $stmt->execute([$id, $edId]);
+            if (!$stmt->fetchColumn()) abort(404);
+            if ($catId > 0) {
+                $ck = db()->prepare('SELECT id FROM attendee_categories WHERE id = ? AND edition_id = ? LIMIT 1');
+                $ck->execute([$catId, $edId]);
+                if (!$ck->fetchColumn()) abort(400);
+            }
+            db()->prepare('UPDATE iscrizioni SET category_id = ? WHERE id = ? AND edition_id = ?')
+                ->execute([$catId > 0 ? $catId : null, $id, $edId]);
+            audit_log('assign_category', ['entity'=>'iscrizioni','entity_id'=>$id,'edition_id'=>$edId,
+                                          'payload'=>['category_id'=>$catId ?: null]]);
+            flash_set('ok', 'Categoria aggiornata.');
+            redirect($_POST['back'] ?? "/admin/iscrizioni.php?id=$id");
+        }
+
         case 'regen_token': {
             $id = post_int('id');
             $stmt = db()->prepare('SELECT id FROM iscrizioni WHERE id = ? AND edition_id = ? LIMIT 1');
@@ -119,6 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $filter = [
     'q'     => trim((string)($_GET['q'] ?? '')),
     'sleep' => trim((string)($_GET['sleep'] ?? '')),
+    'cat'   => trim((string)($_GET['cat'] ?? '')),    // ''=tutte, 'none'=senza, oppure id categoria
     'check' => trim((string)($_GET['check'] ?? '')),  // ''=tutti, '0'=non check, '1'=check
     'from'  => trim((string)($_GET['from'] ?? '')),   // YYYY-MM-DD
     'to'    => trim((string)($_GET['to'] ?? '')),     // YYYY-MM-DD
@@ -136,6 +168,12 @@ if ($filter['sleep'] !== '') {
     $where[] = 'sleep_kind = ?';
     $args[]  = $filter['sleep'];
 }
+if ($filter['cat'] === 'none') {
+    $where[] = 'category_id IS NULL';
+} elseif ($filter['cat'] !== '' && ctype_digit($filter['cat'])) {
+    $where[] = 'category_id = ?';
+    $args[]  = (int)$filter['cat'];
+}
 if ($filter['check'] === '0' || $filter['check'] === '1') {
     $where[] = 'checked_in = ?';
     $args[]  = (int)$filter['check'];
@@ -150,11 +188,18 @@ if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $filter['to'])) {
 }
 $whereSql = 'WHERE ' . implode(' AND ', $where);
 
+// Categorie partecipante dell'edizione (badge + checklist check-in)
+$cats       = attendee_categories($edId);
+$catsById   = [];
+foreach ($cats as $c) $catsById[(int)$c['id']] = $c;
+$defaultCat = attendee_default_category($cats);
+
 // =====================================================================
 // CSV export (output prima di qualunque HTML)
 // =====================================================================
 if (get_str('format') === 'csv') {
-    $sql = "SELECT id, created_at, name, email, phone, age, sleep_kind, n_cards,
+    if (!$canManage) abort(403);
+    $sql = "SELECT id, created_at, name, email, phone, age, category_id, sleep_kind, n_cards,
                    ticket_eur, sleep_eur, cards_eur, total_eur,
                    checked_in, checked_in_at, diet, notes, tshirt_size, ip
               FROM iscrizioni $whereSql ORDER BY created_at";
@@ -184,16 +229,18 @@ if (get_str('format') === 'csv') {
     // BOM UTF-8 per Excel
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, [
-        'id','created_at','name','email','phone','age','sleep_kind','meals','n_meals',
+        'id','created_at','name','email','phone','age','categoria','sleep_kind','meals','n_meals',
         'tshirt_size',
         'ticket_eur','sleep_eur','total_eur',
         'checked_in','checked_in_at','diet','notes','ip',
     ]);
     while ($r = $stmt->fetch()) {
         $mealsList = $mealsByIscr[(int)$r['id']] ?? [];
+        $catRow    = attendee_resolve($r['category_id'] !== null ? (int)$r['category_id'] : null, $catsById, $defaultCat);
         fputcsv($out, [
             $r['id'], $r['created_at'], $r['name'], $r['email'], $r['phone'],
             $r['age'] === 'minor' ? 'minorenne' : 'adulto',
+            $catRow['slug'] ?? 'comune',
             $r['sleep_kind'], implode(',', $mealsList), count($mealsList),
             tshirt_size_label((string)($r['tshirt_size'] ?? '')),
             $r['ticket_eur'], $r['sleep_eur'], $r['total_eur'],
@@ -233,6 +280,14 @@ if ($detailId > 0) {
     $detailMeals = $stmt->fetchAll();
 }
 
+// Categoria e dotazioni del dettaglio
+$detailCat   = null;
+$detailPerks = null;
+if ($detail) {
+    $detailCat   = attendee_resolve($detail['category_id'] !== null ? (int)$detail['category_id'] : null, $catsById, $defaultCat);
+    $detailPerks = attendee_perks($detailCat, (string)($detail['tshirt_size'] ?? ''));
+}
+
 // =====================================================================
 // List + stats (vista normale)
 // =====================================================================
@@ -246,16 +301,21 @@ $stmt = db()->prepare(
 $stmt->execute($args);
 $rows = $stmt->fetchAll();
 
-// Sommari sull'intera edizione (non filtrati)
+// Sommari sull'intera edizione (non filtrati).
+// n_pay = iscritti "comuni" (categoria a offerta libera); la categoria
+// effettiva di chi ha category_id NULL è quella di default dell'edizione.
+$defaultPay = (string)($defaultCat['pay_mode'] ?? 'offerta');
 $stats = db()->prepare(
     "SELECT
         COUNT(*) AS n,
-        COALESCE(SUM(checked_in), 0) AS n_check,
-        COALESCE(SUM(total_eur), 0) AS tot_all,
-        COALESCE(SUM(CASE WHEN checked_in = 1 THEN total_eur ELSE 0 END), 0) AS tot_check
-     FROM iscrizioni WHERE edition_id = ?"
+        COALESCE(SUM(i.checked_in), 0) AS n_check,
+        COALESCE(SUM(CASE WHEN COALESCE(c.pay_mode, ?) = 'offerta' THEN 1 ELSE 0 END), 0) AS n_pay,
+        COALESCE(SUM(CASE WHEN COALESCE(c.pay_mode, ?) = 'offerta' AND i.checked_in = 1 THEN 1 ELSE 0 END), 0) AS n_pay_check
+     FROM iscrizioni i
+     LEFT JOIN attendee_categories c ON c.id = i.category_id
+     WHERE i.edition_id = ?"
 );
-$stats->execute([$edId]);
+$stats->execute([$defaultPay, $defaultPay, $edId]);
 $stats = $stats->fetch();
 
 $sleepMix = db()->prepare(
@@ -272,12 +332,33 @@ $sleepKinds = array_column($sleepStmt->fetchAll(), 'kind');
 admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', 'iscrizioni');
 ?>
 
+<style>
+  .cat-badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    color: #fff; font-size: 12px; font-weight: 600; line-height: 1.5;
+    font-family: var(--font-ui, inherit); white-space: nowrap;
+  }
+  .checkin-perks { list-style: none; margin: 0; padding: 0; }
+  .checkin-perks li {
+    padding: 8px 0; border-bottom: 1px dashed var(--line);
+    font-size: 15px; display: flex; align-items: center; gap: 10px;
+  }
+  .checkin-perks li:last-child { border-bottom: none; }
+  .checkin-perks .give { color: var(--ok); font-weight: 700; }
+  .pay-line { margin-top: 12px; font-weight: 700; }
+  .pay-line.gratis { color: var(--ok); }
+  .cat-note { margin-top: 10px; font-size: 13px; }
+</style>
+
 <?php if ($detail): // ============= DETAIL ============= ?>
   <header class="page-head">
     <div>
       <div class="eyebrow"><a href="/admin/iscrizioni.php" style="color:inherit;">← tutte le iscrizioni</a></div>
       <h1>
         <?= e($detail['name']) ?>
+        <?php if ($detailCat): ?>
+          <span style="font-size:15px;vertical-align:middle;"><?= attendee_badge($detailCat) ?></span>
+        <?php endif; ?>
         <?php if ($detail['checked_in']): ?>
           <span class="pill pill-ok" style="font-size:14px;vertical-align:middle;">✓ check-in fatto</span>
         <?php endif; ?>
@@ -293,56 +374,112 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
           <?= $detail['checked_in'] ? '↺ Annulla check-in' : '✓ Check-in' ?>
         </button>
       </form>
-      <form method="post" class="inline" onsubmit="return confirm('Eliminare definitivamente l\'iscrizione di «<?= e(addslashes($detail['name'])) ?>»?');">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
-        <button type="submit" class="btn ghost" style="border-color:var(--error);color:var(--error);">Elimina</button>
-      </form>
+      <?php if ($canManage): ?>
+        <form method="post" class="inline" onsubmit="return confirm('Eliminare definitivamente l\'iscrizione di «<?= e(addslashes($detail['name'])) ?>»?');">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
+          <button type="submit" class="btn ghost" style="border-color:var(--error);color:var(--error);">Elimina</button>
+        </form>
+      <?php endif; ?>
     </div>
   </header>
 
   <?= flash_render() ?>
 
   <section class="dash-grid">
+    <article class="card" style="border:2px solid var(--hot);">
+      <header class="card-head">
+        <h2>Al check-in consegnare</h2>
+        <?php if ($detailCat): ?><span><?= attendee_badge($detailCat) ?></span><?php endif; ?>
+      </header>
+      <?php if ($detailPerks && !empty($detailPerks['items'])): ?>
+        <ul class="checkin-perks">
+          <?php foreach ($detailPerks['items'] as $it): ?>
+            <li><span class="give">✓</span> <?= e($it) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      <?php else: ?>
+        <p class="muted">Nessuna dotazione prevista per questa categoria.</p>
+      <?php endif; ?>
+
+      <?php $payGratis = ($detailPerks['pay'] ?? 'offerta') === 'gratis'; ?>
+      <p class="pay-line <?= $payGratis ? 'gratis' : '' ?>">
+        Pagamento: <?= $payGratis ? 'INGRESSO GRATUITO' : 'offerta libera' ?>
+      </p>
+      <?php if ($detailCat && !empty($detailCat['note'])): ?>
+        <p class="cat-note alert info" style="margin-bottom:0;">⚠ <?= e((string)$detailCat['note']) ?></p>
+      <?php endif; ?>
+
+      <?php if ($canManage): ?>
+        <form method="post" class="inline" style="margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="set_category">
+          <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
+          <input type="hidden" name="back" value="/admin/iscrizioni.php?id=<?= (int)$detail['id'] ?>">
+          <label class="field" style="margin:0;">
+            <span class="field-label">Categoria</span>
+            <select name="category_id" onchange="this.form.submit()">
+              <option value="0" <?= $detail['category_id'] === null ? 'selected' : '' ?>>— Nessuna (comune)</option>
+              <?php foreach ($cats as $c): ?>
+                <option value="<?= (int)$c['id'] ?>" <?= (int)($detail['category_id'] ?? 0) === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['label']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <noscript><button type="submit" class="btn">Salva</button></noscript>
+        </form>
+      <?php endif; ?>
+    </article>
+
     <article class="card">
       <header class="card-head"><h2>Dati anagrafici</h2></header>
-      <form method="post" class="form-grid" style="border:none;box-shadow:none;padding:0;">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="update">
-        <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
+      <?php if ($canManage): ?>
+        <form method="post" class="form-grid" style="border:none;box-shadow:none;padding:0;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="id" value="<?= (int)$detail['id'] ?>">
 
-        <label class="field">
-          <span class="field-label">Nome</span>
-          <input type="text" name="name" value="<?= e($detail['name']) ?>" required maxlength="160">
-        </label>
-        <label class="field">
-          <span class="field-label">Email</span>
-          <input type="email" name="email" value="<?= e($detail['email']) ?>" maxlength="180">
-        </label>
-        <label class="field">
-          <span class="field-label">Telefono</span>
-          <input type="text" name="phone" value="<?= e((string)$detail['phone']) ?>" maxlength="40">
-        </label>
-        <label class="field">
-          <span class="field-label">Età indicativa</span>
-          <select name="age">
-            <option value="adult"<?= ($detail['age'] ?? 'adult') === 'adult' ? ' selected' : '' ?>>adulto</option>
-            <option value="minor"<?= ($detail['age'] ?? '') === 'minor' ? ' selected' : '' ?>>minorenne accompagnato</option>
-          </select>
-        </label>
-        <label class="field field-full">
-          <span class="field-label">Note</span>
-          <input type="text" name="diet" value="<?= e((string)($detail['diet'] ?? '')) ?>" maxlength="255">
-        </label>
-        <label class="field field-full">
-          <span class="field-label">Richieste Aggiuntive</span>
-          <textarea name="notes" rows="3"><?= e((string)$detail['notes']) ?></textarea>
-        </label>
-        <div class="form-actions">
-          <button type="submit" class="btn accent">Salva</button>
-        </div>
-      </form>
+          <label class="field">
+            <span class="field-label">Nome</span>
+            <input type="text" name="name" value="<?= e($detail['name']) ?>" required maxlength="160">
+          </label>
+          <label class="field">
+            <span class="field-label">Email</span>
+            <input type="email" name="email" value="<?= e($detail['email']) ?>" maxlength="180">
+          </label>
+          <label class="field">
+            <span class="field-label">Telefono</span>
+            <input type="text" name="phone" value="<?= e((string)$detail['phone']) ?>" maxlength="40">
+          </label>
+          <label class="field">
+            <span class="field-label">Età indicativa</span>
+            <select name="age">
+              <option value="adult"<?= ($detail['age'] ?? 'adult') === 'adult' ? ' selected' : '' ?>>adulto</option>
+              <option value="minor"<?= ($detail['age'] ?? '') === 'minor' ? ' selected' : '' ?>>minorenne accompagnato</option>
+            </select>
+          </label>
+          <label class="field field-full">
+            <span class="field-label">Note</span>
+            <input type="text" name="diet" value="<?= e((string)($detail['diet'] ?? '')) ?>" maxlength="255">
+          </label>
+          <label class="field field-full">
+            <span class="field-label">Richieste Aggiuntive</span>
+            <textarea name="notes" rows="3"><?= e((string)$detail['notes']) ?></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn accent">Salva</button>
+          </div>
+        </form>
+      <?php else: ?>
+        <dl class="kv">
+          <dt>Nome</dt><dd><?= e($detail['name']) ?></dd>
+          <dt>Email</dt><dd><?= e((string)$detail['email']) ?: '<span class="muted">—</span>' ?></dd>
+          <dt>Telefono</dt><dd><?= e((string)$detail['phone']) ?: '<span class="muted">—</span>' ?></dd>
+          <dt>Età indicativa</dt><dd><?= ($detail['age'] ?? 'adult') === 'minor' ? 'minorenne accompagnato' : 'adulto' ?></dd>
+          <?php if (!empty($detail['diet'])): ?><dt>Note</dt><dd><?= e((string)$detail['diet']) ?></dd><?php endif; ?>
+          <?php if (!empty($detail['notes'])): ?><dt>Richieste</dt><dd><?= e((string)$detail['notes']) ?></dd><?php endif; ?>
+        </dl>
+      <?php endif; ?>
     </article>
 
     <article class="card">
@@ -363,6 +500,7 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
       <p class="muted small" style="margin-top:14px;">L'iscritto può cambiare le sue scelte dal link in email.</p>
     </article>
 
+    <?php if ($canManage): ?>
     <article class="card">
       <header class="card-head"><h2>Link di modifica</h2></header>
       <?php
@@ -379,6 +517,7 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
         <button type="submit" class="btn ghost">Rigenera token</button>
       </form>
     </article>
+    <?php endif; ?>
 
     <article class="card">
       <header class="card-head"><h2>Riepilogo iscrizione</h2></header>
@@ -438,7 +577,9 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
       <h1>Iscrizioni</h1>
     </div>
     <div style="display:flex;gap:10px;">
-      <a href="?<?= http_build_query(array_merge($filter, ['format'=>'csv'])) ?>" class="btn">Esporta CSV</a>
+      <?php if ($canManage): ?>
+        <a href="?<?= http_build_query(array_merge($filter, ['format'=>'csv'])) ?>" class="btn">Esporta CSV</a>
+      <?php endif; ?>
     </div>
   </header>
 
@@ -454,12 +595,14 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
       <div class="stat-lab">check-in fatti</div>
     </div>
     <div class="stat-card">
-      <div class="stat-num"><?= (int)$stats['tot_all'] ?> €</div>
-      <div class="stat-lab">incasso previsto</div>
+      <div class="stat-num"><?= (int)$stats['n_pay'] * $offertaMedia ?> €</div>
+      <div class="stat-lab">stima incasso</div>
+      <div class="stat-sub"><?= (int)$stats['n_pay'] ?> comuni × <?= $offertaMedia ?> € offerta media</div>
     </div>
     <div class="stat-card">
-      <div class="stat-num"><?= (int)$stats['tot_check'] ?> €</div>
-      <div class="stat-lab">incasso da check-in</div>
+      <div class="stat-num"><?= (int)$stats['n_pay_check'] * $offertaMedia ?> €</div>
+      <div class="stat-lab">stima già entrata</div>
+      <div class="stat-sub"><?= (int)$stats['n_pay_check'] ?> comuni al check-in × <?= $offertaMedia ?> €</div>
     </div>
   </section>
 
@@ -481,6 +624,16 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
         <option value="<?= e($k) ?>" <?= $filter['sleep'] === $k ? 'selected' : '' ?>><?= e($k) ?></option>
       <?php endforeach; ?>
     </select>
+
+    <?php if (!empty($cats)): ?>
+      <select name="cat">
+        <option value="">tutte le categorie</option>
+        <option value="none" <?= $filter['cat'] === 'none' ? 'selected' : '' ?>>— senza categoria</option>
+        <?php foreach ($cats as $c): ?>
+          <option value="<?= (int)$c['id'] ?>" <?= $filter['cat'] === (string)$c['id'] ? 'selected' : '' ?>><?= e($c['label']) ?></option>
+        <?php endforeach; ?>
+      </select>
+    <?php endif; ?>
 
     <select name="check">
       <option value=""  <?= $filter['check'] === '' ? 'selected' : '' ?>>tutti</option>
@@ -509,6 +662,7 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
           <th style="width:56px;">ID</th>
           <th>Quando</th>
           <th>Nome</th>
+          <th>Categoria</th>
           <th>Email</th>
           <th>Sleep</th>
           <th>Pasti</th>
@@ -529,6 +683,10 @@ admin_layout_open($detail ? 'Iscrizione · ' . $detail['name'] : 'Iscrizioni', '
               <?php if (!empty($r['phone'])): ?>
                 <div class="small muted mono"><?= e($r['phone']) ?></div>
               <?php endif; ?>
+            </td>
+            <td>
+              <?php $rc = attendee_resolve($r['category_id'] !== null ? (int)$r['category_id'] : null, $catsById, $defaultCat); ?>
+              <?php if ($rc): ?><?= attendee_badge($rc) ?><?php else: ?><span class="muted">—</span><?php endif; ?>
             </td>
             <td class="small"><?= e($r['email']) ?></td>
             <td class="small"><?= e($r['sleep_kind']) ?></td>

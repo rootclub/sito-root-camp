@@ -32,6 +32,14 @@ function build_edition_payload(int $edId): ?array
     $ed = $stmt->fetch();
     if (!$ed) return null;
 
+    // Capacità: tetto massimo partecipanti (0 = nessun limite → badge nascosto)
+    // + iscritti attuali (tutte le categorie). Colonna potenzialmente assente
+    // se la migration non è stata applicata: in tal caso max=0.
+    $maxParticipants = array_key_exists('max_participants', $ed) ? (int)$ed['max_participants'] : 0;
+    $cnt = db()->prepare('SELECT COUNT(*) FROM iscrizioni WHERE edition_id = ?');
+    $cnt->execute([$edId]);
+    $registered = (int)$cnt->fetchColumn();
+
     // Marquee words: TEXT con una frase per riga. Colonna potenzialmente assente
     // se la migration non è stata applicata; in tal caso fallback a [].
     $marqueeWords = [];
@@ -206,6 +214,10 @@ function build_edition_payload(int $edId): ?array
         'isCurrent'         => (bool)$ed['is_current'],
         'isPublished'       => (bool)$ed['is_published'],
         'registrationsOpen' => (bool)$ed['registrations_open'],
+        'capacity' => [
+            'max'        => $maxParticipants,
+            'registered' => $registered,
+        ],
         'dates' => [
             'start'      => (string)$ed['date_start'],
             'end'        => (string)$ed['date_end'],

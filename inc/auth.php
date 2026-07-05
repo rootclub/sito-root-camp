@@ -43,14 +43,26 @@ function auth_check(): bool
     return auth_user() !== null;
 }
 
-function auth_require(?string $role = null): void
+/**
+ * Richiede un utente autenticato con uno dei ruoli consentiti.
+ *   null            => pagine di gestione contenuti: admin + editor (NON checkin)
+ *   'admin'         => solo admin
+ *   ['a','b',...]   => uno qualsiasi dei ruoli elencati
+ * Il ruolo 'checkin' ha una sola pagina (iscrizioni.php): se finisce su una
+ * pagina non consentita viene rimbalzato lì invece di ricevere un 403.
+ */
+function auth_require($roles = null): void
 {
     $u = auth_user();
     if (!$u) {
         $next = $_SERVER['REQUEST_URI'] ?? '/admin/index.php';
         redirect('/admin/login.php?next=' . urlencode($next));
     }
-    if ($role !== null && $u['role'] !== $role) {
+    $allowed = $roles === null ? ['admin', 'editor'] : (is_array($roles) ? $roles : [$roles]);
+    if (!in_array($u['role'], $allowed, true)) {
+        if ($u['role'] === 'checkin') {
+            redirect('/admin/iscrizioni.php');
+        }
         abort(403, 'Permesso insufficiente per questa azione.');
     }
 }
@@ -129,7 +141,7 @@ function auth_count_users(): int
 
 function auth_create_user(string $username, ?string $email, string $password, string $role): int
 {
-    if (!in_array($role, ['admin', 'editor'], true)) {
+    if (!in_array($role, ['admin', 'editor', 'checkin'], true)) {
         throw new InvalidArgumentException('Ruolo non valido.');
     }
     $hash = password_hash($password, PASSWORD_DEFAULT);

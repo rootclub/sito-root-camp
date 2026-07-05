@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors = [];
             if (!preg_match('/^[A-Za-z0-9._-]{3,60}$/', $username)) $errors[] = 'Username non valido (3-60 caratteri: lettere, numeri, "." "_" "-").';
             if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email non valida.';
-            if (!in_array($role, ['admin', 'editor'], true))         $errors[] = 'Ruolo non valido.';
+            if (!in_array($role, ['admin', 'editor', 'checkin'], true)) $errors[] = 'Ruolo non valido.';
             if (strlen($password) < 10)                              $errors[] = 'Password troppo corta (min 10).';
             if ($password !== $password2)                            $errors[] = 'Le due password non coincidono.';
 
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $errors = [];
             if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email non valida.';
-            if (!in_array($role, ['admin', 'editor'], true))                 $errors[] = 'Ruolo non valido.';
+            if (!in_array($role, ['admin', 'editor', 'checkin'], true))       $errors[] = 'Ruolo non valido.';
 
             // Self-protection: non posso degradarmi né disattivarmi.
             if ($id === $myId) {
@@ -203,6 +203,7 @@ admin_layout_open('Utenti', 'users');
         <select name="role">
           <option value="editor">editor</option>
           <option value="admin">admin</option>
+          <option value="checkin">check-in (solo iscrizioni)</option>
         </select>
       </label>
 
@@ -247,8 +248,9 @@ admin_layout_open('Utenti', 'users');
       <label class="field">
         <span class="field-label">Ruolo <?php if ($isSelf): ?><span class="muted">non puoi cambiare il tuo</span><?php endif; ?></span>
         <select name="role" <?= $isSelf ? 'disabled' : '' ?>>
-          <option value="editor" <?= $editing['role'] === 'editor' ? 'selected' : '' ?>>editor</option>
-          <option value="admin"  <?= $editing['role'] === 'admin'  ? 'selected' : '' ?>>admin</option>
+          <option value="editor"  <?= $editing['role'] === 'editor'  ? 'selected' : '' ?>>editor</option>
+          <option value="admin"   <?= $editing['role'] === 'admin'   ? 'selected' : '' ?>>admin</option>
+          <option value="checkin" <?= $editing['role'] === 'checkin' ? 'selected' : '' ?>>check-in (solo iscrizioni)</option>
         </select>
         <?php if ($isSelf): ?>
           <input type="hidden" name="role" value="admin">

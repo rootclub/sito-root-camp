@@ -181,4 +181,23 @@
       return `<div class="${cls}" style="${baseStyle}">${inner}</div>`;
     }).join('');
   }
+
+  // Badge posti disponibili nella CTA finale.
+  // capacity.max = tetto massimo partecipanti (0 = nessun limite → badge nascosto),
+  // capacity.registered = iscritti attuali (tutte le categorie).
+  (function () {
+    const el = document.getElementById('posti-badge');
+    if (!el) return;
+    const cap = window.TAB_CURRENT_EDITION && window.TAB_CURRENT_EDITION.capacity;
+    if (!cap || !cap.max) return;
+    const remaining = Math.max(0, cap.max - (cap.registered || 0));
+    if (remaining <= 0) {
+      el.classList.add('is-full');
+      el.innerHTML = '<span class="posti-dot"></span> Posti esauriti · siamo al completo';
+    } else {
+      const noun = remaining === 1 ? 'posto disponibile' : 'posti disponibili';
+      el.innerHTML = '<span class="posti-dot"></span> Ancora <span class="posti-num">' + remaining + '</span> ' + noun;
+    }
+    el.style.display = 'inline-flex';
+  })();
 })();

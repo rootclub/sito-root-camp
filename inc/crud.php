@@ -13,6 +13,7 @@ const CRUD_TABLES = [
     'meal_slots',
     'schedule_items',
     'schedule_tracks',
+    'attendee_categories',
 ];
 
 function crud_assert_table(string $table): void
