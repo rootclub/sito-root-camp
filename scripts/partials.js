@@ -26,6 +26,13 @@ window.TAB_PARTIALS = {
   },
   footer() {
     const e = window.TAB_CURRENT_EDITION;
+    // Guard difensivo: se i dati dell'edizione non sono disponibili
+    // (edition.js.php non caricato/bloccato, DB giù, nessuna edizione
+    // pubblicata → TAB_CURRENT_EDITION null o undefined) mostra un footer
+    // ridotto con la sola navigazione statica, invece di lanciare un
+    // TypeError su e.contacts/e.organizers. Così topbar, contenuto di pagina
+    // e JSON-LD non vengono azzerati da un problema sui dati del footer.
+    if (!e) return window.TAB_PARTIALS.footerFallback();
     return `
       <footer class="site-footer">
         <div class="wrap">
@@ -73,6 +80,40 @@ window.TAB_PARTIALS = {
           <div style="margin-top:56px;padding-top:20px;border-top:1px solid rgba(255,255,255,.3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;opacity:.8;font-family:var(--font-ui);font-size:12px;">
             <span>/RooT-Camp ${e.year} · a cura di Associazione Root APS · tutti i diritti a chi ha diritto</span>
             <span>v1.0 · ${new Date().toISOString().slice(0,10)}</span>
+          </div>
+        </div>
+      </footer>
+    `;
+  },
+  // Footer minimale usato quando mancano i dati dell'edizione: solo elementi
+  // statici, nessun accesso a window.TAB_CURRENT_EDITION.
+  footerFallback() {
+    return `
+      <footer class="site-footer">
+        <div class="wrap">
+          <div class="footer-grid">
+            <div>
+              <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:14px;">
+                <span class="tabkey" style="background:var(--cream);color:var(--ink);border:2px solid var(--cream);padding:6px 12px;border-radius:var(--r-sm);font-family:var(--font-ui);font-weight:700;letter-spacing:.04em;">/RooT-Camp</span>
+              </div>
+              <p style="max-width:36ch;opacity:.9;">Hacker camp estivo a Fratta Terme. Prima edizione nel luglio 2026. Ci si vede nel prato.</p>
+              <p class="hand" style="font-size:26px;margin-top:16px;color:var(--sun);">a presto!</p>
+            </div>
+            <div>
+              <h4 style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px;opacity:.7;">Naviga</h4>
+              <div style="display:grid;gap:8px;">
+                <a href="index.html">Home</a>
+                <a href="palinsesto.html">Palinsesto</a>
+                <a href="info.html">Info pratiche</a>
+                <a href="regolamento.html">Regolamento</a>
+                <a href="iscrizione.html">Iscrizione</a>
+                <a href="archivio.html">Archivio</a>
+                <a href="privacy.html">Privacy</a>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:56px;padding-top:20px;border-top:1px solid rgba(255,255,255,.3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;opacity:.8;font-family:var(--font-ui);font-size:12px;">
+            <span>/RooT-Camp · a cura di Associazione Root APS · tutti i diritti a chi ha diritto</span>
           </div>
         </div>
       </footer>
