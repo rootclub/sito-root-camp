@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="it" data-tone="ironico">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log · /RooT-Camp — registrazioni e slide dei talk</title>
+  <meta name="description" content="Amarcord: i video dei talk e le slide dei relatori di /RooT-Camp, l'hacker camp di Fratta Terme (Bertinoro, FC).">
+  <link rel="canonical" href="https://rootcamp.rootclub.it/log.html">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="assets/logo-camp.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="/RooT-Camp">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Log · /RooT-Camp — registrazioni e slide dei talk">
+  <meta property="og:description" content="Amarcord: i video dei talk e le slide dei relatori dell'hacker camp di Fratta Terme.">
+  <meta property="og:url" content="https://rootcamp.rootclub.it/log.html">
+  <meta property="og:image" content="https://rootcamp.rootclub.it/assets/preview.jpg">
+  <meta property="og:image:secure_url" content="https://rootcamp.rootclub.it/assets/preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="2048">
+  <meta property="og:image:height" content="1094">
+  <meta property="og:image:alt" content="/RooT-Camp — hacker camp a Fratta Terme">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Log · /RooT-Camp">
+  <meta name="twitter:description" content="I video dei talk e le slide dei relatori dell'hacker camp di Fratta Terme.">
+  <meta name="twitter:image" content="https://rootcamp.rootclub.it/assets/preview.jpg">
+  <link rel="stylesheet" href="styles/global.css">
+  <style>
+    .page-hero {
+      /* Arancione come il banner "grazie" in home da cui si arriva (continuità visiva). */
+      background: linear-gradient(180deg, var(--hot) 0%, #e0552c 100%);
+      color: var(--cream);
+      padding: 90px 0 70px;
+      position: relative; overflow: hidden;
+    }
+    .page-hero .hero-sun { width: 190px; height: 190px; top: 80px; right: 7%; opacity: .95; }
+    .amarcord {
+      font-family: var(--font-hand);
+      font-size: clamp(72px, 13vw, 180px);
+      line-height: .82;
+      color: var(--sun);
+      letter-spacing: -.01em;
+      margin: 6px 0 4px;
+      text-shadow: 4px 4px 0 rgba(0,0,0,.25);
+    }
+    .amarcord-sub {
+      max-width: 46ch;
+      margin-top: 20px;
+      font-size: clamp(17px, 2.2vw, 21px);
+      opacity: .92;
+    }
+
+    .log-section { padding-top: 40px; padding-bottom: 90px; }
+
+    .day-divider {
+      display: flex; align-items: center; gap: 16px;
+      margin: 44px 0 24px;
+    }
+    .day-divider:first-child { margin-top: 8px; }
+    .day-divider h2 {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3vw, 30px);
+      white-space: nowrap;
+    }
+    .day-divider::after {
+      content: ""; flex: 1; height: 2px;
+      background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px);
+      opacity: .35;
+    }
+
+    .talks-grid { display: grid; gap: 24px; }
+    @media (min-width: 720px) { .talks-grid { grid-template-columns: 1fr 1fr; } }
+
+    .talk-card {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: var(--r-lg);
+      box-shadow: 6px 6px 0 var(--ink);
+      padding: 24px 26px 22px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .talk-when {
+      font-family: var(--font-ui);
+      font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+    .talk-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.4vw, 25px);
+      font-weight: 700; line-height: 1.12;
+    }
+    .talk-speaker {
+      font-family: var(--font-ui);
+      font-size: 13px; color: var(--grass-3); font-weight: 700;
+    }
+    .talk-desc { font-size: 15px; opacity: .88; margin-top: 2px; }
+    .talk-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; padding-top: 8px; }
+    .talk-actions .btn { font-size: 14px; padding: 11px 20px; }
+    .talk-badge-none {
+      font-family: var(--font-ui); font-size: 12px; letter-spacing: .06em;
+      color: var(--ink-soft); align-self: flex-start;
+    }
+
+    .log-empty {
+      text-align: center; padding: 60px 20px;
+      border: 2px dashed var(--ink); border-radius: var(--r-lg);
+      opacity: .7;
+    }
+
+    /* --- Modal video --- */
+    .video-modal {
+      position: fixed; inset: 0; z-index: 1000;
+      display: none; align-items: center; justify-content: center;
+      padding: 24px;
+      background: rgba(8, 20, 12, .82);
+      backdrop-filter: blur(3px);
+    }
+    .video-modal.is-open { display: flex; }
+    .video-modal-box {
+      width: min(960px, 100%);
+      background: var(--ink);
+      border: 2px solid var(--cream);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      box-shadow: 10px 10px 0 rgba(0,0,0,.4);
+    }
+    .video-modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 14px 18px; color: var(--cream);
+    }
+    .video-modal-head .vm-title {
+      font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 1.2;
+    }
+    .vm-close {
+      flex: none; width: 38px; height: 38px; border-radius: 50%;
+      border: 2px solid var(--cream); background: transparent; color: var(--cream);
+      font-size: 20px; line-height: 1; cursor: pointer;
+    }
+    .vm-close:hover { background: var(--hot); border-color: var(--hot); }
+    .video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <div data-slot="topbar"></div>
+
+  <section class="page-hero">
+    <div class="hero-sun" aria-hidden="true"></div>
+    <div class="cloud cloud-1" aria-hidden="true" style="top:60px;opacity:.25;"></div>
+    <div class="wrap" style="position:relative;z-index:2;">
+      <div class="sec-eyebrow" style="color:var(--cream);opacity:.85;">log · cos'è successo al camp</div>
+      <div class="amarcord">amarcord</div>
+      <p class="amarcord-sub">
+        Le registrazioni dei talk e le slide dei relatori — almeno di chi le ha messe a disposizione.
+        Riavvolgi il nastro: premi play, scarica, rivivi.
+      </p>
+    </div>
+  </section>
+
+  <section class="log-section">
+    <div class="wrap">
+      <div id="log-mount"></div>
+    </div>
+  </section>
+
+  <!-- Modal video (popolato da scripts/log.js) -->
+  <div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="vm-title" hidden>
+    <div class="video-modal-box">
+      <div class="video-modal-head">
+        <span class="vm-title" id="vm-title"></span>
+        <button type="button" class="vm-close" id="vm-close" aria-label="Chiudi il video">✕</button>
+      </div>
+      <div class="video-frame" id="vm-frame"></div>
+    </div>
+  </div>
+
+  <div data-slot="footer"></div>
+
+  <script src="api/edition.js.php"></script>
+  <script src="scripts/partials.js"></script>
+  <script src="scripts/runtime.js"></script>
+  <script src="scripts/log.js"></script>
+</body>
+</html>

@@ -16,6 +16,7 @@ DROP TABLE IF EXISTS meal_slots;
 DROP TABLE IF EXISTS sleep_options;
 DROP TABLE IF EXISTS food_items;
 DROP TABLE IF EXISTS rules;
+DROP TABLE IF EXISTS talks;
 DROP TABLE IF EXISTS sponsors;
 DROP TABLE IF EXISTS organizers;
 DROP TABLE IF EXISTS schedule_day_settings;
@@ -184,6 +185,33 @@ CREATE TABLE sponsors (
   PRIMARY KEY (id),
   KEY idx_edition (edition_id, sort),
   CONSTRAINT fk_sponsors_edition FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- talks: materiali post-evento (pagina pubblica "log", hero "amarcord").
+-- Un box per talk di cui esiste registrazione e/o slide. Ordinamento
+-- cronologico su (day_date, start_time, sort). Voci autonome: titolo,
+-- relatore e orario si scrivono a mano, indipendenti dal palinsesto.
+--   youtube_url  link YouTube del talk (qualsiasi forma: watch/youtu.be/live/embed)
+--   slides_url   path a un file caricato in /uploads/talks/ OPPURE link esterno
+-- ============================================================
+CREATE TABLE talks (
+  id          INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  edition_id  INT UNSIGNED      NOT NULL,
+  day_date    DATE              DEFAULT NULL,
+  start_time  TIME              DEFAULT NULL,
+  title       VARCHAR(200)      NOT NULL,
+  speaker     VARCHAR(200)      DEFAULT NULL,
+  youtube_url VARCHAR(255)      DEFAULT NULL,
+  slides_url  VARCHAR(255)      DEFAULT NULL,
+  description TEXT              DEFAULT NULL,
+  sort        SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at  TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_edition (edition_id, sort),
+  KEY idx_edition_chrono (edition_id, day_date, start_time),
+  CONSTRAINT fk_talks_edition FOREIGN KEY (edition_id) REFERENCES editions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

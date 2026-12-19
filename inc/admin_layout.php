@@ -10,6 +10,7 @@ require_once __DIR__ . '/response.php';
 const ADMIN_NAV = [
     'dashboard'   => ['Dashboard',    '/admin/index.php',      null],
     'schedule'    => ['Palinsesto',   '/admin/schedule.php',   null],
+    'talks'       => ['Log',          '/admin/talks.php',      null],
     'organizers'  => ['Organizzano',  '/admin/organizers.php', null],
     'sponsors'    => ['Sponsor',      '/admin/sponsors.php',   null],
     'rules'       => ['Regolamento',  '/admin/rules.php',      null],

@@ -7,6 +7,7 @@ require_once __DIR__ . '/db.php';
 const CRUD_TABLES = [
     'organizers',
     'sponsors',
+    'talks',
     'rules',
     'food_items',
     'sleep_options',

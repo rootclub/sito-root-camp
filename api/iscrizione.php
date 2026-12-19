@@ -59,6 +59,18 @@ if (empty($ed['registrations_open'])) {
 }
 $edId = (int)$ed['id'];
 
+// ---- Tetto partecipanti raggiunto? ----
+// max_participants = 0 → nessun limite. Pre-check informativo qui; il
+// controllo vincolante è dentro la transazione di insert (race-safe).
+$maxParticipants = (int)($ed['max_participants'] ?? 0);
+if ($maxParticipants > 0) {
+    $cnt = db()->prepare('SELECT COUNT(*) FROM iscrizioni WHERE edition_id = ?');
+    $cnt->execute([$edId]);
+    if ((int)$cnt->fetchColumn() >= $maxParticipants) {
+        json_response(['ok' => false, 'code' => 'sold_out'], 403);
+    }
+}
+
 // ---- Validazione ----
 $name      = trim((string)$get('name'));
 $email     = trim((string)$get('email'));
@@ -156,8 +168,21 @@ $editToken = bin2hex(random_bytes(16));
 try {
     $newId = db_tx(function (PDO $pdo) use (
         $edId, $name, $email, $phone, $age, $sleepKind, $diet, $notes, $tshirtSize,
-        $ticketEur, $sleepEur, $totalEur, $editToken, $meals, $mealIdsByCode
+        $ticketEur, $sleepEur, $totalEur, $editToken, $meals, $mealIdsByCode,
+        $maxParticipants
     ): int {
+        // Ricontrollo capienza serializzato: il lock sulla riga dell'edizione
+        // impedisce a due insert concorrenti di superare il tetto.
+        if ($maxParticipants > 0) {
+            $pdo->prepare('SELECT id FROM editions WHERE id = ? FOR UPDATE')
+                ->execute([$edId]);
+            $cnt = $pdo->prepare('SELECT COUNT(*) FROM iscrizioni WHERE edition_id = ?');
+            $cnt->execute([$edId]);
+            if ((int)$cnt->fetchColumn() >= $maxParticipants) {
+                throw new RuntimeException('sold_out');
+            }
+        }
+
         $pdo->prepare(
             'INSERT INTO iscrizioni
               (edition_id, name, email, phone, age, sleep_kind, n_cards,
@@ -192,6 +217,11 @@ try {
 } catch (\PDOException $e) {
     error_log('iscrizione insert failed: ' . $e->getMessage());
     json_response(['ok' => false, 'code' => 'db_error'], 500);
+} catch (\RuntimeException $e) {
+    if ($e->getMessage() === 'sold_out') {
+        json_response(['ok' => false, 'code' => 'sold_out'], 403);
+    }
+    throw $e;
 }
 
 // ---- Mail di conferma (best effort, non blocca la risposta) ----

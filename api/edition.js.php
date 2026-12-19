@@ -23,6 +23,22 @@ header('Content-Type: application/javascript; charset=utf-8');
 header('Cache-Control: public, max-age=60');
 
 /**
+ * Estrae l'ID video (11 char) da una URL YouTube in qualsiasi forma comune:
+ * watch?v=, youtu.be/, /live/, /embed/, /shorts/. Ritorna '' se non trovato.
+ */
+function yt_extract_id(string $url): string
+{
+    $url = trim($url);
+    if ($url === '') return '';
+    if (preg_match('~(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|live/|embed/|shorts/|v/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $url, $m)) {
+        return $m[1];
+    }
+    // URL "nuda" che è già un ID
+    if (preg_match('~^[A-Za-z0-9_-]{11}$~', $url)) return $url;
+    return '';
+}
+
+/**
  * Costruisce il payload (nested) di una singola edizione.
  */
 function build_edition_payload(int $edId): ?array
@@ -156,6 +172,33 @@ function build_edition_payload(int $edId): ?array
         return $out;
     }, $stmt->fetchAll());
 
+    // Talks: materiali post-evento (pagina pubblica "log"), ordine cronologico.
+    // Tabella opzionale: se la migration non è stata applicata, restituiamo [].
+    $talks = [];
+    try {
+        $stmt = db()->prepare(
+            'SELECT day_date, start_time, title, speaker, youtube_url, slides_url, description
+               FROM talks WHERE edition_id = ?
+              ORDER BY (day_date IS NULL), day_date, (start_time IS NULL), start_time, sort, id'
+        );
+        $stmt->execute([$edId]);
+        $talks = array_map(function ($t) {
+            $out = ['title' => (string)$t['title']];
+            if (!empty($t['speaker']))     $out['speaker']     = (string)$t['speaker'];
+            if (!empty($t['day_date']))    $out['day']         = (string)$t['day_date'];
+            if (!empty($t['start_time']))  $out['time']        = substr((string)$t['start_time'], 0, 5);
+            if (!empty($t['youtube_url'])) {
+                $out['youtube']    = yt_extract_id((string)$t['youtube_url']);
+                $out['youtubeUrl'] = (string)$t['youtube_url'];
+            }
+            if (!empty($t['slides_url']))  $out['slides']      = (string)$t['slides_url'];
+            if (!empty($t['description'])) $out['description']  = (string)$t['description'];
+            return $out;
+        }, $stmt->fetchAll());
+    } catch (\PDOException $e) {
+        // tabella non esiste ancora
+    }
+
     // Rules
     $stmt = db()->prepare('SELECT icon, title, body FROM rules WHERE edition_id = ? ORDER BY sort, id');
     $stmt->execute([$edId]);
@@ -252,6 +295,7 @@ function build_edition_payload(int $edId): ?array
         'marqueeWords' => $marqueeWords,
         'organizers' => $organizers,
         'sponsors'   => $sponsors,
+        'talks'      => $talks,
         'rules'      => $rules,
         'food' => [
             'intro' => (string)($ed['food_intro'] ?? ''),

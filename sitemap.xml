@@ -26,6 +26,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://rootcamp.rootclub.it/log.html</loc>
+    <lastmod>2026-07-18</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://rootcamp.rootclub.it/archivio.html</loc>
     <lastmod>2026-05-03</lastmod>
     <priority>0.5</priority>

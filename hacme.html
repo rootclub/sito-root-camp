@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="it" data-tone="ironico">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premio hACME · /RooT-Camp 2026</title>
+  <meta name="description" content="hACME: il contest ufficiale di /RooT-Camp per maker, hacker e inventori. Costruisci un oggetto fisico funzionante — utile, inutile o bizzarro — e portalo al camp.">
+  <link rel="canonical" href="https://rootcamp.rootclub.it/hacme.html">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="assets/logo-camp.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="/RooT-Camp">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Premio hACME · /RooT-Camp 2026">
+  <meta property="og:description" content="Costruisci. Hackera. Sorprendi. Il contest ufficiale di /RooT-Camp per maker, hacker e inventori.">
+  <meta property="og:url" content="https://rootcamp.rootclub.it/hacme.html">
+  <meta property="og:image" content="https://rootcamp.rootclub.it/assets/hacme1.jpg">
+  <meta property="og:image:secure_url" content="https://rootcamp.rootclub.it/assets/hacme1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="hACME — il contest di /RooT-Camp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Premio hACME · /RooT-Camp 2026">
+  <meta name="twitter:description" content="Costruisci. Hackera. Sorprendi. Il contest ufficiale di /RooT-Camp.">
+  <meta name="twitter:image" content="https://rootcamp.rootclub.it/assets/hacme1.jpg">
+  <link rel="stylesheet" href="styles/global.css">
+  <style>
+    .page-hero {
+      background: #0094de url("assets/sky-banded.png") top left / auto 100% repeat-x;
+      padding: 80px 0 60px;
+      min-height: 420px;
+      position: relative;
+      overflow: hidden;
+    }
+    .page-hero .hero-sun { width: 200px; height: 200px; top: 90px; right: 8%; }
+
+    .nobr { white-space: nowrap; }
+
+    .hacme-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      background: var(--ink);
+      color: var(--sun);
+      padding: 0 .18em;
+      border-radius: var(--r-sm);
+      white-space: nowrap;
+    }
+
+    .hacme-section { padding: 64px 0; scroll-margin-top: 120px; }
+    .hacme-section + .hacme-section { border-top: 2px dashed rgba(15,42,26,.18); }
+
+    .lede {
+      font-size: clamp(20px, 2.2vw, 28px);
+      max-width: 52ch;
+      margin: 14px 0 8px;
+      line-height: 1.45;
+    }
+    .hacme-section p { max-width: 60ch; line-height: 1.6; }
+    .hacme-section p + p { margin-top: 16px; }
+
+    /* split figure + text */
+    .hacme-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+      margin-top: 28px;
+    }
+    @media (max-width: 800px) { .hacme-split { grid-template-columns: 1fr; } }
+    .hacme-split.reverse .hacme-figure { order: 2; }
+    .hacme-figure { margin: 0; }
+    .hacme-figure img { display: block; width: 100%; height: auto; }
+
+    /* pill list of ideas */
+    .idea-list { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 10px; max-width: none; }
+    .idea-list li {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      letter-spacing: .04em;
+      padding: 8px 14px;
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .idea-list li:nth-child(4n+1) { background: var(--sun); }
+    .idea-list li:nth-child(4n+2) { background: var(--grass-1); }
+    .idea-list li:nth-child(4n+3) { background: var(--sky-1); }
+
+    /* rules cards */
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 22px;
+      margin-top: 28px;
+    }
+    .rule-item {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: var(--r-md);
+      padding: 24px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .rule-item .rn {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 28px;
+      color: var(--hot);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    .rule-item p { max-width: none; margin: 0; font-size: 15px; line-height: 1.5; }
+
+    .legal-note {
+      margin-top: 32px;
+      padding: 20px 24px;
+      background: var(--hot);
+      color: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: var(--r-md);
+      box-shadow: 4px 4px 0 var(--ink);
+      font-size: 17px;
+    }
+    .legal-note strong { font-family: var(--font-display); }
+
+    /* closing CTA */
+    .hacme-cta {
+      background: var(--ink);
+      color: var(--cream);
+      border-radius: var(--r-lg);
+      padding: 48px;
+      margin-top: 24px;
+      box-shadow: 6px 6px 0 var(--sun);
+    }
+    .hacme-cta h2 { color: var(--cream); }
+    .hacme-cta p { color: rgba(255,254,245,.9); }
+    .hacme-cta .hand { color: var(--sun); }
+  </style>
+  <template id="__bundler_thumbnail" data-bg-color="#ffd36b">
+    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+      <rect width="1200" height="800" fill="#ffd36b"/>
+      <text x="600" y="470" font-family="Space Grotesk, sans-serif" font-size="180" font-weight="800" text-anchor="middle" fill="#0f2a1a">hACME</text>
+      <circle cx="220" cy="230" r="70" fill="#ff6b3d" stroke="#0f2a1a" stroke-width="8"/>
+      <rect x="880" y="520" width="150" height="120" rx="12" fill="#c7e38a" stroke="#0f2a1a" stroke-width="8"/>
+    </svg>
+  </template>
+</head>
+<body>
+  <div data-slot="topbar"></div>
+
+  <section class="page-hero">
+    <div class="hero-sun" aria-hidden="true"></div>
+    <div class="cloud cloud-1" aria-hidden="true" style="top:50px;"></div>
+    <div class="cloud cloud-2" aria-hidden="true" style="top:150px;"></div>
+    <div class="wrap" style="position:relative;z-index:2;">
+      <div class="sec-eyebrow">il contest</div>
+      <h1 class="h-1" style="max-width:14ch;font-size:clamp(52px,8vw,110px);">
+        <span class="hacme-name">hACME</span>
+      </h1>
+      <p class="hand" style="font-size:clamp(28px,4vw,44px);color:var(--hot);margin-top:14px;">
+        Costruisci. Hackera. Sorprendi.
+      </p>
+      <p class="dim" style="max-width:54ch;margin-top:18px;font-size:18px;">
+        Il contest ufficiale di <span class="nobr">/RooT-Camp</span> dedicato a maker, hacker, nerd, inventori e creativi di ogni tipo.
+      </p>
+    </div>
+  </section>
+
+  <!-- INTRO -->
+  <section class="hacme-section">
+    <div class="wrap">
+      <div class="sec-eyebrow">01 · cos'è</div>
+      <h2 class="h-1" style="max-width:20ch;">
+        Un gioco di parole tra <span class="sketch">Hack</span> e ACME.
+      </h2>
+      <p class="lede">
+        Ogni edizione di <span class="nobr">/RooT-Camp</span> ospiterà <span class="hacme-name">hACME</span>, il contest per chi ha voglia di costruire qualcosa di suo.
+      </p>
+      <p>
+        Il nome <span class="hacme-name">hACME</span> (attenzione: è scritto proprio così) è un gioco di parole tra <strong>Hack</strong> e <strong>ACME</strong>, la mitica azienda immaginaria dei cartoni di Wile E. Coyote, famosa per gli oggetti più assurdi, improbabili e geniali mai concepiti.
+      </p>
+
+      <figure class="hacme-figure" style="margin-top:36px;">
+        <img src="assets/hacme1.jpg" alt="hACME — il contest di /RooT-Camp per maker e inventori" loading="lazy">
+      </figure>
+    </div>
+  </section>
+
+  <!-- LA SFIDA -->
+  <section class="hacme-section" style="background:var(--cream);">
+    <div class="wrap">
+      <div class="sec-eyebrow">02 · la sfida</div>
+      <h2 class="h-1" style="max-width:22ch;">
+        Un anno di tempo. O <em class="hand" style="font-style:normal;color:var(--hot);">tre giorni</em>.
+      </h2>
+      <p class="lede">
+        Hai un anno di tempo, oppure i tre giorni del <span class="nobr">/RooT-Camp</span>, per realizzare qualcosa di unico.
+      </p>
+
+      <div class="hacme-split">
+        <figure class="hacme-figure">
+          <img src="assets/hacme2.jpg" alt="Un'invenzione elettromeccanica in mostra a /RooT-Camp" loading="lazy">
+        </figure>
+        <div>
+          <p style="margin-top:0;">Può essere:</p>
+          <ul class="idea-list">
+            <li>un dispositivo elettronico</li>
+            <li>un progetto meccanico</li>
+            <li>un'invenzione elettromeccanica</li>
+            <li>un oggetto controllato da software</li>
+            <li>o qualsiasi altra creazione fisica funzionante</li>
+          </ul>
+          <p style="margin-top:22px;">
+            L'importante è che sia <strong>reale, funzionante e presentabile</strong> durante il <span class="nobr">/RooT-Camp</span>. Se preferisci, puoi anche completarlo durante l'evento, purché sia pronto entro la giornata finale.
+          </p>
+        </div>
+      </div>
+
+      <p style="margin-top:36px;">Il progetto può essere:</p>
+      <ul class="idea-list">
+        <li>utile</li>
+        <li>completamente inutile</li>
+        <li>divertente</li>
+        <li>bizzarro</li>
+        <li>artistico</li>
+        <li>o qualsiasi combinazione di queste cose</li>
+      </ul>
+
+      <div class="legal-note">
+        <strong>L'unico limite è la "legalità".</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGOLE -->
+  <section class="hacme-section">
+    <div class="wrap">
+      <div class="sec-eyebrow">03 · regole</div>
+      <h2 class="h-1" style="max-width:18ch;">
+        Poche, <span class="sketch">semplici</span>.
+      </h2>
+
+      <div class="rule-grid">
+        <div class="rule-item">
+          <div class="rn">01</div>
+          <p>Il progetto deve essere un <strong>oggetto fisico funzionante</strong>.</p>
+        </div>
+        <div class="rule-item">
+          <div class="rn">02</div>
+          <p>Può essere interamente originale oppure basato su un progetto esistente, anche <strong>open source</strong>.</p>
+        </div>
+        <div class="rule-item">
+          <div class="rn">03</div>
+          <p>È perfettamente accettato utilizzare idee, schemi o progetti pubblicati da altri, purché l'oggetto sia stato <strong>realmente costruito dal partecipante</strong>.</p>
+        </div>
+        <div class="rule-item">
+          <div class="rn">04</div>
+          <p>La documentazione e i file sorgente sono <strong>facoltativi</strong>: ogni autore è libero di decidere se condividere o meno il proprio lavoro.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VINCITORE -->
+  <section class="hacme-section" style="background:var(--cream);">
+    <div class="wrap">
+      <div class="sec-eyebrow">04 · il vincitore</div>
+      <h2 class="h-1" style="max-width:22ch;">
+        Nessuna formula. Solo <em class="hand" style="font-style:normal;color:var(--hot);">stupore</em>.
+      </h2>
+
+      <div class="hacme-split reverse">
+        <figure class="hacme-figure">
+          <img src="assets/hacme3.jpg" alt="Il progetto vincitore di hACME scelto dallo staff di /RooT" loading="lazy">
+        </figure>
+        <div>
+          <p style="margin-top:0;">
+            Non ci saranno categorie, punteggi o criteri rigidi. Lo staff di <span class="nobr">/RooT</span> sceglierà semplicemente il progetto che, nel suo insieme, avrà colpito di più.
+          </p>
+          <p>
+            Potrebbe vincere il più ingegnoso, il più divertente, il più assurdo, il più elegante, il più utile… oppure qualcosa di completamente inaspettato.
+          </p>
+          <p>
+            L'obiettivo non è seguire una formula, ma <strong>stupire</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOPO IL CONTEST -->
+  <section class="hacme-section">
+    <div class="wrap">
+      <div class="sec-eyebrow">05 · dopo il contest</div>
+      <h2 class="h-1" style="max-width:22ch;">
+        Un posto nella <span class="sketch">collezione</span> del <span class="nobr">/RooT</span>.
+      </h2>
+      <p class="lede">
+        Se il costruttore lo desidera e <span class="nobr">/RooT</span> è interessato, il progetto potrà essere donato all'associazione.
+      </p>
+      <p>
+        Gli oggetti donati potranno entrare a far parte della collezione espositiva di <span class="nobr">/RooT</span>, essere mostrati durante i futuri <span class="nobr">/RooT-Camp</span> oppure trovare posto all'interno dell'hackerspace come testimonianza della creatività della nostra community.
+      </p>
+
+      <figure class="hacme-figure" style="margin-top:28px;">
+        <img src="assets/hacme4.jpg" alt="Oggetti donati esposti nella collezione dell'hackerspace di /RooT" loading="lazy">
+      </figure>
+    </div>
+  </section>
+
+  <!-- INIZIA OGGI -->
+  <section class="hacme-section" style="background:var(--cream);">
+    <div class="wrap">
+      <div class="hacme-cta">
+        <div class="sec-eyebrow" style="color:var(--sun);">inizia oggi</div>
+        <h2 class="h-1" style="max-width:20ch;">
+          Non aspettare il prossimo <span class="nobr">/RooT-Camp</span>.
+        </h2>
+        <p style="max-width:56ch;font-size:18px;margin-top:16px;">
+          Immagina, progetta, costruisci, sperimenta e porta la tua idea all'evento. Perché la prossima invenzione memorabile potrebbe essere la tua.
+        </p>
+        <p class="hand" style="font-size:30px;margin-top:20px;">a te la mossa.</p>
+        <div style="margin-top:28px;display:flex;flex-wrap:wrap;gap:16px;">
+          <a href="iscrizione.html" class="btn accent">Iscriviti al camp →</a>
+          <a href="info.html" class="btn ghost">Info pratiche →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div data-slot="footer"></div>
+
+  <script src="api/edition.js.php"></script>
+  <script src="scripts/partials.js"></script>
+  <script src="scripts/runtime.js"></script>
+  <script src="scripts/hacme.js"></script>
+</body>
+</html>

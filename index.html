@@ -77,6 +77,66 @@
     @media (prefers-reduced-motion: reduce) {
       .posti-badge, .posti-badge .posti-dot { animation: none; }
     }
+
+    /* Banner diretta YouTube — tra hero e sintesi */
+    .live-banner-strip { background: var(--cream); padding: 36px 0 0; }
+    .live-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 18px 28px;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      background: var(--hot);
+      color: var(--cream);
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(17px, 2.2vw, 24px);
+      line-height: 1.2;
+      box-shadow: 4px 4px 0 var(--ink);
+      animation: live-pulse 2s ease-in-out infinite;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .live-banner:hover {
+      color: var(--cream);
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--ink);
+      animation-play-state: paused;
+    }
+    .live-banner .live-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #ff1f1f;
+      border: 2px solid var(--cream);
+      flex: none;
+      animation: live-dot 1.2s ease-in-out infinite;
+    }
+    .live-banner .live-tag {
+      font-family: var(--font-ui);
+      font-size: .62em;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      background: var(--ink);
+      color: var(--cream);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .live-banner .arr { transition: transform .15s ease; }
+    .live-banner:hover .arr { transform: translateX(6px); }
+    @keyframes live-pulse {
+      0%   { box-shadow: 4px 4px 0 var(--ink), 0 0 0 0 rgba(255,107,61,.55); }
+      70%  { box-shadow: 4px 4px 0 var(--ink), 0 0 0 18px rgba(255,107,61,0); }
+      100% { box-shadow: 4px 4px 0 var(--ink), 0 0 0 0 rgba(255,107,61,0); }
+    }
+    @keyframes live-dot {
+      0%, 100% { transform: scale(1);   opacity: 1;  }
+      50%      { transform: scale(1.4); opacity: .55; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-banner, .live-banner .live-dot { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -115,6 +175,7 @@
     <a href="info.html#mangiare" class="floater f-birra" aria-label="Info su mangiare e bere">birra</a>
     <a href="info.html#mangiare" class="floater f-cucina" aria-label="Info su mangiare e bere">cucina</a>
     <a href="info.html#dormire" class="floater f-campeggio" aria-label="Info sul campeggio">campeggio</a>
+    <a href="hacme.html" class="floater f-hacme" aria-label="Premio hACME — il contest">🏆 hACME</a>
 
     <div class="wrap hero-content" style="padding-top:24px;">
       <h1 class="hero-title hero-title-img hero-title-split" aria-label="/RooT-Camp">
@@ -172,6 +233,64 @@
     <div class="marquee-track" id="mq-track"></div>
   </div>
 
+  <!-- GRAZIE — il camp è concluso -->
+  <style>
+    .grazie {
+      background: linear-gradient(180deg, var(--hot) 0%, #e0552c 100%);
+      color: var(--cream);
+      padding: 112px 0;
+      position: relative; overflow: hidden;
+      text-align: center;
+    }
+    .grazie .wrap { position: relative; z-index: 2; }
+    .grazie-lede { max-width: 48ch; margin: 0 auto; font-size: clamp(18px, 2.4vw, 22px); line-height: 1.5; opacity: .96; }
+    .grazie-ask {
+      font-family: var(--font-hand);
+      font-size: clamp(48px, 8vw, 104px);
+      line-height: .9; color: var(--sun);
+      margin: 22px 0 24px;
+      text-shadow: 3px 3px 0 rgba(0,0,0,.22);
+    }
+    .grazie-body { max-width: 52ch; margin: 0 auto; font-size: clamp(17px, 2.1vw, 21px); line-height: 1.55; }
+    .grazie-big {
+      display: block; margin-top: 26px;
+      font-family: var(--font-display); font-weight: 700;
+      font-size: clamp(28px, 5vw, 56px); letter-spacing: -.02em;
+    }
+    .grazie .btn-row { justify-content: center; margin-top: 40px; }
+  </style>
+  <section class="grazie" id="grazie">
+    <div class="wrap">
+      <p class="grazie-lede">
+        Se pensiamo al tendone colmo di attenzione, di sguardi vivi e partecipi, di risate condivise,
+        ci viene ancora da chiederci:
+      </p>
+      <p class="grazie-ask">ma è successo<br>davvero?</p>
+      <p class="grazie-body">
+        Sì, è successo — e questo <strong>grazie a voi</strong>, alla fiducia e alla passione che ci
+        accomuna e che ci porterà, ne siamo certi, ad incontrarci ancora, ancora, ancora…
+        <span class="grazie-big">Infinitamente grazie!</span>
+      </p>
+      <div class="btn-row">
+        <a href="log.html" class="btn accent">Rivivi il camp <span class="arr">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BANNER DIRETTA YOUTUBE (nascosto — togliere il commento per riattivarlo) -->
+  <!--
+  <div class="live-banner-strip">
+    <div class="wrap">
+      <a id="live-banner" class="live-banner" href="https://www.youtube.com/live/HnbSWsgsjnQ?si=JRZ51PqJu2-6SuzA" target="_blank" rel="noopener">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="live-tag">live</span>
+        <span>Il camp è in diretta su YouTube — guarda lo streaming</span>
+        <span class="arr" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+  -->
+
   <!-- WHAT / WHERE / WHEN -->
   <section id="sintesi" style="background:var(--cream);">
     <div class="wrap">
@@ -184,7 +303,7 @@
         <div class="tile hov tilt-l">
           <div class="mono" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:14px;">01 · che roba</div>
           <h3 class="h-2" style="margin-bottom:14px;">Che roba è</h3>
-          <p>Un hacker camp. Tipo: gente che parla di reti mesh mentre al tavolo accanto c'è una padella di salsiccia. I bambini giocano, gli adulti saldano. Nessuno ha ragione su systemd.</p>
+          <p>Un hacker camp. Tipo: gente che parla di reti mesh mentre al tavolo accanto c'è chi mangia piadina e salsiccia. I bambini giocano, gli adulti chiacchierano. Nessuno ha ragione su systemd.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;">
             <span class="keycap grass">talk</span>
             <span class="keycap sun">workshop</span>

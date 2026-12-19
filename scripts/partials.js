@@ -17,6 +17,8 @@ window.TAB_PARTIALS = {
             <a href="palinsesto.html"  ${active==='palinsesto'?'class="active"':''}>palinsesto</a>
             <a href="info.html"        ${active==='info'?'class="active"':''}>info pratiche</a>
             <a href="regolamento.html" ${active==='regolamento'?'class="active"':''}>regolamento</a>
+            <a href="hacme.html"       ${active==='hacme'?'class="active"':''}>hACME</a>
+            <a href="log.html"         ${active==='log'?'class="active"':''}>log</a>
             <a href="archivio.html"    ${active==='archivio'?'class="active"':''}>archivio</a>
             <a href="iscrizione.html"  class="cta ${active==='iscrizione'?'active':''}">iscriviti →</a>
           </nav>
@@ -51,7 +53,9 @@ window.TAB_PARTIALS = {
                 <a href="palinsesto.html">Palinsesto</a>
                 <a href="info.html">Info pratiche</a>
                 <a href="regolamento.html">Regolamento</a>
+                <a href="hacme.html">Premio hACME</a>
                 <a href="iscrizione.html">Iscrizione</a>
+                <a href="log.html">Log</a>
                 <a href="archivio.html">Archivio</a>
                 <a href="privacy.html">Privacy</a>
               </div>
@@ -106,7 +110,9 @@ window.TAB_PARTIALS = {
                 <a href="palinsesto.html">Palinsesto</a>
                 <a href="info.html">Info pratiche</a>
                 <a href="regolamento.html">Regolamento</a>
+                <a href="hacme.html">Premio hACME</a>
                 <a href="iscrizione.html">Iscrizione</a>
+                <a href="log.html">Log</a>
                 <a href="archivio.html">Archivio</a>
                 <a href="privacy.html">Privacy</a>
               </div>

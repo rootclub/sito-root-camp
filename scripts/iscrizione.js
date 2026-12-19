@@ -172,6 +172,14 @@
     return;
   }
 
+  const cap = ed.capacity || {};
+  if (cap.max > 0 && (cap.registered || 0) >= cap.max) {
+    msg.className = 'form-msg info';
+    msg.textContent = 'Posti esauriti: abbiamo raggiunto il numero massimo di partecipanti. Le iscrizioni sono chiuse.';
+    submitBtn.disabled = true;
+    return;
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     msg.className = 'form-msg';
@@ -205,6 +213,7 @@
     submitBtn.disabled = true;
     const oldLabel = submitBtn.textContent;
     submitBtn.textContent = 'Invio…';
+    let keepDisabled = false;
 
     try {
       const res = await fetch('api/iscrizione.php', {
@@ -245,6 +254,9 @@
       msg.className = 'form-msg error';
       if (data.code === 'registrations_closed') {
         msg.textContent = 'Le iscrizioni non sono aperte in questo momento.';
+      } else if (data.code === 'sold_out') {
+        msg.textContent = 'Posti esauriti: abbiamo raggiunto il numero massimo di partecipanti. Le iscrizioni sono chiuse.';
+        keepDisabled = true;
       } else if (data.code === 'validation_failed' && Array.isArray(data.errors)) {
         msg.textContent = data.errors.join(' ');
       } else {
@@ -254,7 +266,7 @@
       msg.className = 'form-msg error';
       msg.textContent = 'Connessione al server fallita. Verifica la rete e riprova.';
     } finally {
-      submitBtn.disabled = false;
+      submitBtn.disabled = keepDisabled;
       submitBtn.textContent = oldLabel;
     }
   });
